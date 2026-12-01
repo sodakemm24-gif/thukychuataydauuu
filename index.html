@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cà phê ko cà phê</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .status-cell {
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .status-cell:hover {
+      filter: brightness(0.96);
+      transform: translateY(-1px);
+    }
+    .status-cell:active {
+      transform: translateY(0);
+    }
+    ::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6">
+  <div class="max-w-5xl mx-auto">
+    <!-- Header -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 mb-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 id="pageTitle" class="text-xl sm:text-2xl font-bold text-slate-900">Cà phê ko cà phê</h1>
+            <span id="syncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Đồng bộ trực tuyến (JSONBin + KV)
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Bấm vào tên cột để sửa tên • Chọn 1 ô Rảnh/Về quê từ 2 buổi trở lên sẽ tự tính nguyên ngày cho người đó
+          </p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="forceSyncNow(event)" class="inline-flex items-center gap-1 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+            ↻ Tải lại lịch
+          </button>
+
+          <button onclick="copyRoomLink()" id="btnCopyLink" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+            <span id="copyLinkText">Sao chép link hẹn</span>
+          </button>
+
+          <button onclick="addMember()" class="inline-flex items-center gap-1 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+            + Thêm người
+          </button>
+
+          <button onclick="removeEmptyColumns()" class="inline-flex items-center gap-1 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+            Xóa cột trống
+          </button>
+
+          <button onclick="copySummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+            <span id="copySummaryText">Chốt kèo & Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Week Navigation -->
+      <div class="flex items-center justify-between mt-5 pt-4 border-t border-slate-100">
+        <button onclick="changeWeek(-1)" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          ← Trước
+        </button>
+
+        <div class="text-center">
+          <span id="weekLabel" class="text-sm sm:text-base font-bold text-slate-800">Tuần hiện tại</span>
+          <span id="weekSubLabel" class="ml-1.5 text-xs font-medium text-slate-400">(Hiện tại)</span>
+        </div>
+
+        <button onclick="changeWeek(1)" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          Sau →
+        </button>
+      </div>
+    </div>
+
+    <!-- Best Slots Banner -->
+    <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="text-xs sm:text-sm text-amber-950">
+        <span class="font-bold text-amber-800">Khung giờ đẹp nhất tuần:</span>
+        <span id="bestSlotsText" class="ml-1 font-medium">Chưa có dữ liệu rảnh trong tuần này</span>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] sm:text-xs text-slate-600 shrink-0">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-100 border border-emerald-300"></span> Rảnh</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-100 border border-sky-300"></span> Về quê</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-rose-100 border border-rose-300"></span> Không rảnh</span>
+      </div>
+    </div>
+
+    <!-- Schedule Table -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr id="tableHeader" class="bg-slate-50 border-b border-slate-200 text-xs sm:text-sm font-semibold text-slate-700">
+              <!-- Populated by JS -->
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Footer Note -->
+    <div class="mt-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2 px-1">
+      <div>Mã phòng: <code id="roomCodeDisplay" class="bg-slate-200/70 text-slate-700 px-1.5 py-0.5 rounded font-mono"></code> • <span id="syncDebugText">Đang kiểm tra kết nối...</span></div>
+      <div>Mẹo: Bấm liên tiếp vào 1 ô để chuyển trạng thái: Trống → Rảnh → Về quê → Không rảnh</div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_MEMBERS = ["Người 1", "Người 2"];
+    const DAYS_VN = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+    const SESSIONS = [
+      { id: "sang", label: "Sáng" },
+      { id: "chieu", label: "Chiều" },
+      { id: "toi", label: "Tối" }
+    ];
+    const STATUS_CYCLE = [0, 1, 2, 3];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let roomId = urlParams.get("room");
+    if (!roomId) {
+      roomId = "cf-" + Math.random().toString(36).substring(2, 8);
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set("room", roomId);
+      window.history.replaceState({}, "", nextUrl.toString());
+    }
+    document.getElementById("roomCodeDisplay").textContent = roomId;
+
+    const STORAGE_KEY = "ca_phe_ko_ca_phe_v3_" + roomId;
+    // Public anonymous JSONBin endpoint for zero-config shared room sync
+    const JSONBIN_URL = "https://api.jsonbin.io/v3/b";
+    const BIN_MAP_KEY = "ca_phe_jsonbin_id_" + roomId;
+
+    let currentWeekOffset = 0;
+    let isSaving = false;
+    let lastUpdatedAt = 0;
+    let state = {
+      updatedAt: 0,
+      members: [...DEFAULT_MEMBERS],
+      schedule: {}
+    };
+
+    function setDebug(msg) {
+      const el = document.getElementById("syncDebugText");
+      if (el) el.textContent = msg;
+    }
+
+    function setBadge(mode, textOverride) {
+      const badge = document.getElementById("syncBadge");
+      if (mode === "online") {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ${textOverride || "Đã đồng bộ 2 máy"}`;
+      } else if (mode === "saving") {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500 animate-ping"></span> ${textOverride || "Đang đồng bộ lên máy chủ..."}`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> ${textOverride || "Lỗi đồng bộ (chỉ lưu máy này)"}`;
+      }
+    }
+
+    function loadLocal() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.members)) {
+            state = {
+              updatedAt: parsed.updatedAt || 0,
+              members: parsed.members,
+              schedule: parsed.schedule || {}
+            };
+            lastUpdatedAt = state.updatedAt;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function getBinId() {
+      return urlParams.get("bin") || localStorage.getItem(BIN_MAP_KEY) || "";
+    }
+
+    function attachBinToUrl(binId) {
+      if (!binId) return;
+      localStorage.setItem(BIN_MAP_KEY, binId);
+      const nextUrl = new URL(window.location.href);
+      if (nextUrl.searchParams.get("bin") !== binId) {
+        nextUrl.searchParams.set("bin", binId);
+        window.history.replaceState({}, "", nextUrl.toString());
+      }
+    }
+
+    async function createRemoteBin(payload) {
+      const res = await fetch(JSONBIN_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Bin-Name": "caphe-" + roomId
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        throw new Error("Tạo bin thất bại (" + res.status + ")");
+      }
+      const json = await res.json();
+      const binId = json?.metadata?.id || json?.id;
+      if (!binId) {
+        throw new Error("Không nhận được mã bin");
+      }
+      attachBinToUrl(binId);
+      return binId;
+    }
+
+    async function readRemoteBin(binId) {
+      const res = await fetch(`${JSONBIN_URL}/${binId}/latest?t=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store"
+      });
+      if (!res.ok) {
+        throw new Error("Đọc bin thất bại (" + res.status + ")");
+      }
+      const json = await res.json();
+      return json?.record || json;
+    }
+
+    async function writeRemoteBin(binId, payload) {
+      const res = await fetch(`${JSONBIN_URL}/${binId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        throw new Error("Ghi bin thất bại (" + res.status + ")");
+      }
+      const json = await res.json();
+      return json?.record || payload;
+    }
+
+    async function syncFromCloud(forceRender = false) {
+      if (isSaving) return;
+      const binId = getBinId();
+      if (!binId) {
+        setBadge("online", "Sẵn sàng đồng bộ (bấm chọn ô để tạo phòng chung)");
+        setDebug("Chưa có bin chung — hãy bấm vào 1 ô bất kỳ rồi gửi link mới cho bạn");
+        return;
+      }
+      attachBinToUrl(binId);
+
+      try {
+        const remoteData = await readRemoteBin(binId);
+        if (remoteData && Array.isArray(remoteData.members)) {
+          const remoteTime = Number(remoteData.updatedAt || 0);
+          if (remoteTime >= lastUpdatedAt || forceRender) {
+            state = {
+              updatedAt: remoteTime,
+              members: remoteData.members,
+              schedule: remoteData.schedule || {}
+            };
+            lastUpdatedAt = remoteTime;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            render();
+          }
+          setBadge("online", "Đã đồng bộ 2 máy");
+          setDebug("Bin: " + binId + " • Cập nhật lúc " + new Date().toLocaleTimeString("vi-VN"));
+        }
+      } catch (err) {
+        setBadge("error", "Chưa tải được dữ liệu chung");
+        setDebug("Lỗi đọc: " + err.message);
+      }
+    }
+
+    async function forceSyncNow(ev) {
+      const btn = ev?.currentTarget;
+      const oldText = btn ? btn.textContent : "";
+      if (btn) btn.textContent = "↻ Đang tải...";
+      await syncFromCloud(true);
+      if (btn) btn.textContent = oldText;
+    }
+
+    async function saveData() {
+      state.updatedAt = Date.now();
+      lastUpdatedAt = state.updatedAt;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+      isSaving = true;
+      setBadge("saving");
+      try {
+        let binId = getBinId();
+        if (!binId) {
+          binId = await createRemoteBin(state);
+        } else {
+          await writeRemoteBin(binId, state);
+        }
+        setBadge("online", "Đã đồng bộ 2 máy");
+        setDebug("Bin: " + binId + " • Lưu lúc " + new Date().toLocaleTimeString("vi-VN"));
+      } catch (err) {
+        setBadge("error", "Chưa lưu lên mạng được");
+        setDebug("Lỗi lưu: " + err.message + " (thử kiểm tra mạng hoặc tắt chặn quảng cáo)");
+      } finally {
+        isSaving = false;
+      }
+    }
+
+    // --- DATE HELPERS ---
+    function getMondayOfCurrentWeek(offset = 0) {
+      const now = new Date();
+      const day = now.getDay();
+      const diff = now.getDate() - day + (day === 0 ? -6 : 1) + offset * 7;
+      const monday = new Date(now.setDate(diff));
+      monday.setHours(0, 0, 0, 0);
+      return monday;
+    }
+
+    function formatDDMM(date) {
+      const d = String(date.getDate()).padStart(2, "0");
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      return `${d}/${m}`;
+    }
+
+    function getWeekKey(offset) {
+      const mon = getMondayOfCurrentWeek(offset);
+      return `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, "0")}-${String(mon.getDate()).padStart(2, "0")}`;
+    }
+
+    function ensureWeekData(weekKey) {
+      if (!state.schedule[weekKey]) {
+        state.schedule[weekKey] = {};
+      }
+      for (let d = 0; d < 7; d++) {
+        if (!state.schedule[weekKey][d]) {
+          state.schedule[weekKey][d] = {};
+        }
+        for (const s of SESSIONS) {
+          if (!Array.isArray(state.schedule[weekKey][d][s.id])) {
+            state.schedule[weekKey][d][s.id] = new Array(state.members.length).fill(0);
+          }
+          while (state.schedule[weekKey][d][s.id].length < state.members.length) {
+            state.schedule[weekKey][d][s.id].push(0);
+          }
+        }
+      }
+    }
+
+    function getMemberDaySummary(weekKey, dayIdx, memberIdx) {
+      let freeCount = 0;
+      let homeCount = 0;
+      for (const s of SESSIONS) {
+        const val = state.schedule[weekKey][dayIdx][s.id][memberIdx] || 0;
+        if (val === 1) freeCount++;
+        if (val === 2) homeCount++;
+      }
+      return {
+        isFullFree: freeCount >= 2,
+        isFullHome: homeCount >= 2
+      };
+    }
+
+    // --- ACTIONS ---
+    async function toggleCell(dayIdx, sessionId, memberIdx) {
+      const weekKey = getWeekKey(currentWeekOffset);
+      ensureWeekData(weekKey);
+      const curr = state.schedule[weekKey][dayIdx][sessionId][memberIdx] || 0;
+      const next = (curr + 1) % STATUS_CYCLE.length;
+      state.schedule[weekKey][dayIdx][sessionId][memberIdx] = next;
+      render();
+      await saveData();
+    }
+
+    async function editMemberName(memberIdx) {
+      const currentName = state.members[memberIdx];
+      const newName = prompt("Nhập tên mới:", currentName);
+      if (newName !== null && newName.trim() !== "") {
+        state.members[memberIdx] = newName.trim();
+        render();
+        await saveData();
+      }
+    }
+
+    async function addMember() {
+      const name = prompt("Nhập tên người muốn thêm:", `Người ${state.members.length + 1}`);
+      if (name !== null && name.trim() !== "") {
+        state.members.push(name.trim());
+        Object.keys(state.schedule).forEach(wk => {
+          for (let d = 0; d < 7; d++) {
+            for (const s of SESSIONS) {
+              if (state.schedule[wk]?.[d]?.[s.id]) {
+                state.schedule[wk][d][s.id].push(0);
+              }
+            }
+          }
+        });
+        render();
+        await saveData();
+      }
+    }
+
+    async function removeEmptyColumns() {
+      if (state.members.length <= 1) {
+        alert("Cần giữ lại ít nhất 1 người!");
+        return;
+      }
+      const weekKey = getWeekKey(currentWeekOffset);
+      ensureWeekData(weekKey);
+
+      const keepIndices = [];
+      state.members.forEach((_, mIdx) => {
+        let hasAnyData = false;
+        for (let d = 0; d < 7; d++) {
+          for (const s of SESSIONS) {
+            if ((state.schedule[weekKey][d][s.id][mIdx] || 0) !== 0) {
+              hasAnyData = true;
+              break;
+            }
+          }
+          if (hasAnyData) break;
+        }
+        if (hasAnyData) keepIndices.push(mIdx);
+      });
+
+      if (keepIndices.length === 0) {
+        alert("Tất cả cột hiện đều đang trống!");
+        return;
+      }
+      if (keepIndices.length === state.members.length) {
+        alert("Không có cột trống nào trong tuần này.");
+        return;
+      }
+
+      state.members = keepIndices.map(i => state.members[i]);
+      Object.keys(state.schedule).forEach(wk => {
+        for (let d = 0; d < 7; d++) {
+          for (const s of SESSIONS) {
+            if (state.schedule[wk]?.[d]?.[s.id]) {
+              state.schedule[wk][d][s.id] = keepIndices.map(i => state.schedule[wk][d][s.id][i] || 0);
+            }
+          }
+        }
+      });
+
+      render();
+      await saveData();
+    }
+
+    function changeWeek(delta) {
+      currentWeekOffset += delta;
+      render();
+    }
+
+    function copyRoomLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const el = document.getElementById("copyLinkText");
+        el.textContent = "Đã copy link!";
+        setTimeout(() => { el.textContent = "Sao chép link hẹn"; }, 2000);
+      });
+    }
+
+    function copySummary() {
+      const weekKey = getWeekKey(currentWeekOffset);
+      const mon = getMondayOfCurrentWeek(currentWeekOffset);
+      const sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+
+      const slots = getRankedSlots(weekKey);
+      let text = `☕ CÀ PHÊ KO CÀ PHÊ (${formatDDMM(mon)} - ${formatDDMM(sun)}/${sun.getFullYear()})
+`;
+      if (slots.length === 0) {
+        text += `Chưa có khung giờ nào có người rảnh.
+`;
+      } else {
+        text += `🔥 Khung giờ đẹp nhất:
+`;
+        slots.slice(0, 3).forEach((slot, idx) => {
+          text += `${idx + 1}. ${slot.sessionLabel} ${slot.dayLabel} (${slot.dateStr}): ${slot.freeCount}/${state.members.length} rảnh (${slot.freeNames.join(", ")})
+`;
+        });
+      }
+      text += `👉 Điền/sửa lịch tại: ${window.location.href}`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        const el = document.getElementById("copySummaryText");
+        el.textContent = "Đã copy chốt kèo!";
+        setTimeout(() => { el.textContent = "Chốt kèo & Copy"; }, 2000);
+      });
+    }
+
+    function getRankedSlots(weekKey) {
+      const mon = getMondayOfCurrentWeek(currentWeekOffset);
+      const results = [];
+      for (let d = 0; d < 7; d++) {
+        const curDate = new Date(mon);
+        curDate.setDate(mon.getDate() + d);
+        const dateStr = formatDDMM(curDate);
+
+        for (const s of SESSIONS) {
+          const freeNames = [];
+          for (let m = 0; m < state.members.length; m++) {
+            const val = state.schedule[weekKey][d][s.id][m] || 0;
+            if (val === 1) {
+              freeNames.push(state.members[m]);
+            }
+          }
+          if (freeNames.length > 0) {
+            results.push({
+              dayIdx: d,
+              dayLabel: DAYS_VN[d],
+              dateStr,
+              sessionLabel: s.label,
+              freeCount: freeNames.length,
+              freeNames
+            });
+          }
+        }
+      }
+      results.sort((a, b) => b.freeCount - a.freeCount);
+      return results;
+    }
+
+    function render() {
+      const weekKey = getWeekKey(currentWeekOffset);
+      ensureWeekData(weekKey);
+
+      document.getElementById("pageTitle").textContent = "Cà phê ko cà phê";
+
+      const mon = getMondayOfCurrentWeek(currentWeekOffset);
+      const sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      document.getElementById("weekLabel").textContent = `Tuần ${formatDDMM(mon)} - ${formatDDMM(sun)}/${sun.getFullYear()}`;
+      document.getElementById("weekSubLabel").textContent =
+        currentWeekOffset === 0 ? "(Hiện tại)" : currentWeekOffset > 0 ? `(+${currentWeekOffset} tuần)` : `(${currentWeekOffset} tuần)`;
+
+      const ranked = getRankedSlots(weekKey);
+      const bestEl = document.getElementById("bestSlotsText");
+      if (ranked.length === 0) {
+        bestEl.textContent = "Chưa có ai chọn lịch rảnh trong tuần này";
+      } else {
+        bestEl.textContent = ranked
+          .slice(0, 3)
+          .map(r => `${r.sessionLabel} ${r.dayLabel} (${r.dateStr}) (${r.freeCount}/${state.members.length})`)
+          .join("  -  ");
+      }
+
+      const headerRow = document.getElementById("tableHeader");
+      let headerHTML = `
+        <th class="py-3 px-3 sm:px-4 min-w-[115px] sticky left-0 bg-slate-50 z-20 border-r border-slate-200">Ngày</th>
+        <th class="py-3 px-3 min-w-[75px] border-r border-slate-200">Buổi</th>
+      `;
+      state.members.forEach((name, idx) => {
+        headerHTML += `
+          <th onclick="editMemberName(${idx})" title="Bấm để đổi tên" class="py-3 px-3 min-w-[160px] text-center cursor-pointer hover:bg-slate-100 transition border-r border-slate-200 group">
+            <div class="inline-flex items-center justify-center gap-1.5">
+              <span class="truncate max-w-[140px]">${escapeHTML(name)}</span>
+              <svg class="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+            </div>
+          </th>
+        `;
+      });
+      headerHTML += `
+        <th class="py-3 px-3 min-w-[75px] text-center bg-slate-100/80">Rảnh</th>
+      `;
+      headerRow.innerHTML = headerHTML;
+
+      const tbody = document.getElementById("tableBody");
+      let bodyHTML = "";
+
+      for (let d = 0; d < 7; d++) {
+        const curDate = new Date(mon);
+        curDate.setDate(mon.getDate() + d);
+        const dateStr = formatDDMM(curDate);
+        const isWeekend = d >= 5;
+
+        const daySummaries = state.members.map((_, mIdx) => getMemberDaySummary(weekKey, d, mIdx));
+
+        SESSIONS.forEach((session, sIdx) => {
+          const rowBg = isWeekend ? "bg-slate-50/40" : "bg-white";
+          bodyHTML += `<tr class="${rowBg} hover:bg-slate-50/80 transition">`;
+
+          if (sIdx === 0) {
+            bodyHTML += `
+              <td rowspan="3" class="py-3 px-3 sm:px-4 font-semibold text-slate-800 align-middle sticky left-0 ${isWeekend ? "bg-slate-50" : "bg-white"} z-10 border-r border-b border-slate-200">
+                <div>${DAYS_VN[d]}</div>
+                <div class="text-xs font-normal text-slate-400 mt-0.5">(${dateStr})</div>
+              </td>
+            `;
+          }
+
+          const borderBottom = sIdx === 2 ? "border-b border-slate-300" : "";
+          bodyHTML += `
+            <td class="py-2.5 px-3 font-medium text-slate-600 border-r ${borderBottom} border-slate-200">
+              ${session.label}
+            </td>
+          `;
+
+          let freeCounter = 0;
+          state.members.forEach((_, mIdx) => {
+            const val = state.schedule[weekKey][d][session.id][mIdx] || 0;
+            if (val === 1) freeCounter++;
+
+            const summary = daySummaries[mIdx];
+            let cellStyle = "bg-slate-50/70 text-slate-400 border-slate-200/80";
+            let cellLabel = "—";
+
+            if (val === 1) {
+              cellStyle = "bg-emerald-100/90 text-emerald-800 border-emerald-300 font-medium";
+              cellLabel = summary.isFullFree ? "✓ Rảnh (cả ngày)" : "Rảnh";
+            } else if (val === 2) {
+              cellStyle = "bg-sky-100/90 text-sky-800 border-sky-300 font-medium";
+              cellLabel = summary.isFullHome ? "✓ Về quê (cả ngày)" : "Về quê";
+            } else if (val === 3) {
+              cellStyle = "bg-rose-100/90 text-rose-800 border-rose-300 font-medium";
+              cellLabel = "Không rảnh";
+            }
+
+            bodyHTML += `
+              <td class="p-1.5 border-r ${borderBottom} border-slate-200 text-center">
+                <button
+                  onclick="toggleCell(${d}, '${session.id}', ${mIdx})"
+                  class="status-cell w-full py-1.5 px-2 rounded-lg border text-xs whitespace-nowrap ${cellStyle}">
+                  ${cellLabel}
+                </button>
+              </td>
+            `;
+          });
+
+          const countColor =
+            freeCounter === state.members.length && freeCounter > 0
+              ? "text-emerald-700 font-bold bg-emerald-50"
+              : freeCounter > 0
+              ? "text-slate-800 font-semibold"
+              : "text-slate-400";
+
+          bodyHTML += `
+            <td class="py-2.5 px-3 text-center ${countColor} ${borderBottom} border-slate-200">
+              ${freeCounter}/${state.members.length}
+            </td>
+          `;
+
+          bodyHTML += `</tr>`;
+        });
+      }
+
+      tbody.innerHTML = bodyHTML;
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    loadLocal();
+    render();
+    syncFromCloud(true);
+    setInterval(() => syncFromCloud(false), 3000);
+  </script>
+</body>
+</html>
